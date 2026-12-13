@@ -1,0 +1,11 @@
+# Build outputs
+*.elf
+*.bin
+*.o
+*.map
+
+# Built by esputil/Makefile
+esputil/esputil.exe
+
+# Editor
+.vscode/
