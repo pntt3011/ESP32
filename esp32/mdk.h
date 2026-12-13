@@ -107,6 +107,16 @@ static inline void wdt_disable(void) {
   REG(ESP32_TIMERGROUP1)[18] = 0;  // Disable task WDT
 }
 
+static inline void wdt_enable(void) {
+  REG(ESP32_RTCCNTL)[41] = 0x50d83aa1;       // unlock watchdog registers
+  wdt_feed();                                // start from zero
+  REG(ESP32_RTCCNTL)[36] = 150000;           // timeout: about 1 s
+  REG(ESP32_RTCCNTL)[35] = BIT(31)           // enable
+                         | (3UL << 28)       // on timeout: reset system
+                         | (7UL << 17)       // CPU reset pulse length
+                         | (7UL << 14);      // system reset pulse length
+}
+
 static inline void cpu_freq_240(void) {
   // TRM 3.2.3. We must set SEL_0 = 1, SEL_1 = 2
   // *SEL_0: The vaule of register RTC_CNTL_SOC_CLK_SEL
@@ -224,20 +234,6 @@ static inline unsigned char spi_txn(struct spi *spi, unsigned char tx) {
 static inline void uart_write(int no, uint8_t c) {
   extern int uart_tx_one_char(int);
   if (no == 0) (void) uart_tx_one_char(c);
-}
-
-// API WS2812
-static inline void ws2812_show(int pin, const uint8_t *buf, size_t len) {
-  unsigned long delays[2] = {2, 6};
-  for (size_t i = 0; i < len; i++) {
-    for (uint8_t mask = 0x80; mask; mask >>= 1) {
-      int i1 = buf[i] & mask ? 1 : 0, i2 = i1 ^ 1;  // This takes some cycles
-      gpio_write(pin, 1);
-      spin(delays[i1]);
-      gpio_write(pin, 0);
-      spin(delays[i2]);
-    }
-  }
 }
 
 // Default settings for board peripherals
